@@ -138,6 +138,7 @@ let scanner: Html5Qrcode | null = null;
 let scannerRunning = false;
 let lastDecodedText = "";
 let lastDecodedAt = 0;
+let pendingScan = false;
 
 const getPeriodRange = (): { from: string | null; to: string | null } => {
   const todayString = localDateString(new Date());
@@ -400,6 +401,90 @@ const closeScanner = async (): Promise<void> => {
   document.body.style.overflow = "";
 };
 
+const confirmScan = (decodedText: string): void => {
+  if (pendingScan || !scanner || !scannerRunning) return;
+
+  const parts = decodedText.split("|");
+  const studentName = parts[0]?.trim();
+  const groupName = parts[1]?.trim();
+
+  if (parts.length !== 2 || !studentName || !groupName) {
+    scanResultText.textContent = decodedText;
+    scannerStatus.textContent =
+      "Неверный формат QR-кода. Ожидается: Фамилия Имя|Группа";
+    return;
+  }
+
+  pendingScan = true;
+  scanner.pause(true);
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "scan-confirm-dialog";
+
+  const title = document.createElement("h2");
+  title.textContent = "Подтвердить сканирование";
+
+  const student = document.createElement("p");
+  student.textContent = studentName;
+
+  const group = document.createElement("p");
+  group.textContent = `Группа: ${groupName}`;
+
+  const message = document.createElement("p");
+  message.textContent = "Начислить студенту 1 балл?";
+
+  const actions = document.createElement("div");
+  actions.className = "scan-confirm-actions";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.textContent = "Отмена";
+
+  const confirmButton = document.createElement("button");
+  confirmButton.type = "button";
+  confirmButton.textContent = "Подтвердить";
+
+  actions.append(cancelButton, confirmButton);
+  dialog.append(title, student, group, message, actions);
+  document.body.append(dialog);
+
+  const finish = (): void => {
+    dialog.close();
+    dialog.remove();
+
+    pendingScan = false;
+
+    if (scanner && scannerRunning) {
+      scanner.resume();
+    }
+  };
+
+  cancelButton.addEventListener("click", () => {
+    scanResultText.textContent = "Сканирование отменено.";
+    scannerStatus.textContent = "Камера активна. Наведите её на QR-код.";
+    finish();
+  });
+
+  confirmButton.addEventListener("click", async () => {
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    confirmButton.textContent = "Сохраняем…";
+
+    try {
+      await addScanRecord(decodedText);
+    } finally {
+      finish();
+    }
+  });
+
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    cancelButton.click();
+  });
+
+  dialog.showModal();
+};
+
 const openScanner = async (): Promise<void> => {
   scannerOverlay.hidden = false;
   scannerOverlay.setAttribute("aria-hidden", "false");
@@ -427,7 +512,7 @@ const openScanner = async (): Promise<void> => {
         lastDecodedText = decodedText;
         lastDecodedAt = now;
 
-        void addScanRecord(decodedText);
+        confirmScan(decodedText);
       },
       () => {
         // Не показываем ошибку каждого кадра без QR-кода.

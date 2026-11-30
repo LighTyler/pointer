@@ -502,3 +502,44 @@ h1 {
     min-height: 260px;
   }
 }
+
+.scan-confirm-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--border-color, #333);
+  border-radius: 16px;
+  color: var(--text-color, #fff);
+  background: var(--surface-color, #202020);
+}
+
+.scan-confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.scan-confirm-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+}
+
+.scan-confirm-dialog p {
+  margin: 8px 0;
+}
+
+.scan-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.scan-confirm-actions button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.scan-confirm-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
