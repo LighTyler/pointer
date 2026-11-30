@@ -17,104 +17,155 @@ type Group = {
   students: Student[];
 };
 
-const dateOffset = (daysAgo: number): string => {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  return date.toISOString().slice(0, 10);
-};
-
-// Демонстрационные данные. Позже заменим их реальным журналом.
-const groups: Group[] = [
-  {
-    name: "ИСП-21",
-    students: [
-      {
-        name: "Иванов Иван Иванович",
-        records: [
-          { name: "Иванов Иван Иванович", points: 5, date: dateOffset(0) },
-          { name: "Иванов Иван Иванович", points: 3, date: dateOffset(2) },
-        ],
-      },
-      {
-        name: "Петров Пётр Петрович",
-        records: [
-          { name: "Петров Пётр Петрович", points: 4, date: dateOffset(0) },
-        ],
-      },
-      {
-        name: "Сидорова Анна Сергеевна",
-        records: [
-          { name: "Сидорова Анна Сергеевна", points: 7, date: dateOffset(5) },
-        ],
-      },
-    ],
-  },
-  {
-    name: "ИСП-22",
-    students: [
-      {
-        name: "Смирнов Алексей Олегович",
-        records: [
-          { name: "Смирнов Алексей Олегович", points: 6, date: dateOffset(1) },
-        ],
-      },
-      {
-        name: "Кузнецова Мария Игоревна",
-        records: [
-          { name: "Кузнецова Мария Игоревна", points: 2, date: dateOffset(0) },
-          { name: "Кузнецова Мария Игоревна", points: 3, date: dateOffset(8) },
-        ],
-      },
-    ],
-  },
-];
-
-const periodFilter = document.querySelector<HTMLSelectElement>("#period-filter")!;
-const groupFilter = document.querySelector<HTMLSelectElement>("#group-filter")!;
-const dateField = document.querySelector<HTMLLabelElement>("#date-field")!;
-const dateFilter = document.querySelector<HTMLInputElement>("#date-filter")!;
-const rangeFields = document.querySelector<HTMLDivElement>("#range-fields")!;
-const dateFrom = document.querySelector<HTMLInputElement>("#date-from")!;
-const dateTo = document.querySelector<HTMLInputElement>("#date-to")!;
-const groupsList = document.querySelector<HTMLDivElement>("#groups-list")!;
-const summary = document.querySelector<HTMLParagraphElement>("#journal-summary")!;
-const toggleGroupsButton = document.querySelector<HTMLButtonElement>("#toggle-groups")!;
-
-const scannerOverlay = document.querySelector<HTMLElement>("#scanner-overlay")!;
-const openScannerButton = document.querySelector<HTMLButtonElement>("#open-scanner")!;
-const closeScannerButton = document.querySelector<HTMLButtonElement>("#close-scanner")!;
-const scanResultText = document.querySelector<HTMLParagraphElement>("#scan-result-text")!;
-const scannerStatus = document.querySelector<HTMLParagraphElement>("#scanner-status")!;
-
-let scanner: Html5Qrcode | null = null;
-let scannerRunning = false;
-let lastDecodedText = "";
-let lastDecodedAt = 0;
+const DB_NAME = "pointer-journal";
+const DB_VERSION = 1;
+const STORE_NAME = "journal";
+const JOURNAL_KEY = "groups";
 
 const localDateString = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
 };
 
+const openDatabase = (): Promise<IDBDatabase> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = () => {
+      const database = request.result;
+
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        database.createObjectStore(STORE_NAME);
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+const readGroups = async (): Promise<Group[]> => {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readonly");
+    const request = transaction.objectStore(STORE_NAME).get(JOURNAL_KEY);
+
+    request.onsuccess = () => {
+      resolve((request.result as Group[] | undefined) ?? []);
+    };
+
+    request.onerror = () => reject(request.error);
+    transaction.oncomplete = () => database.close();
+    transaction.onerror = () => reject(transaction.error);
+  });
+};
+
+const saveGroups = async (groups: Group[]): Promise<void> => {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+
+    transaction.objectStore(STORE_NAME).put(groups, JOURNAL_KEY);
+
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error);
+    };
+
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error);
+    };
+  });
+};
+
+const periodFilter =
+  document.querySelector<HTMLSelectElement>("#period-filter")!;
+
+const groupSearch =
+  document.querySelector<HTMLInputElement>("#group-search")!;
+
+const dateField =
+  document.querySelector<HTMLLabelElement>("#date-field")!;
+
+const dateFilter =
+  document.querySelector<HTMLInputElement>("#date-filter")!;
+
+const rangeFields =
+  document.querySelector<HTMLDivElement>("#range-fields")!;
+
+const dateFrom =
+  document.querySelector<HTMLInputElement>("#date-from")!;
+
+const dateTo =
+  document.querySelector<HTMLInputElement>("#date-to")!;
+
+const groupsList =
+  document.querySelector<HTMLDivElement>("#groups-list")!;
+
+const summary =
+  document.querySelector<HTMLParagraphElement>("#journal-summary")!;
+
+const toggleGroupsButton =
+  document.querySelector<HTMLButtonElement>("#toggle-groups")!;
+
+const scannerOverlay =
+  document.querySelector<HTMLElement>("#scanner-overlay")!;
+
+const openScannerButton =
+  document.querySelector<HTMLButtonElement>("#open-scanner")!;
+
+const closeScannerButton =
+  document.querySelector<HTMLButtonElement>("#close-scanner")!;
+
+const scanResultText =
+  document.querySelector<HTMLParagraphElement>("#scan-result-text")!;
+
+const scannerStatus =
+  document.querySelector<HTMLParagraphElement>("#scanner-status")!;
+
+let groups: Group[] = [];
+let scanner: Html5Qrcode | null = null;
+let scannerRunning = false;
+let lastDecodedText = "";
+let lastDecodedAt = 0;
+
 const getPeriodRange = (): { from: string | null; to: string | null } => {
-  const today = new Date();
-  const todayString = localDateString(today);
+  const todayString = localDateString(new Date());
 
   switch (periodFilter.value) {
     case "today":
       return { from: todayString, to: todayString };
 
     case "week": {
-      const monday = new Date(today);
+      const monday = new Date();
       const day = monday.getDay() || 7;
+
       monday.setDate(monday.getDate() - day + 1);
-      return { from: localDateString(monday), to: todayString };
+
+      return {
+        from: localDateString(monday),
+        to: todayString,
+      };
     }
 
-    case "date":
-      return { from: dateFilter.value || todayString, to: dateFilter.value || todayString };
+    case "date": {
+      const selectedDate = dateFilter.value || todayString;
+
+      return {
+        from: selectedDate,
+        to: selectedDate,
+      };
+    }
 
     case "range":
       return {
@@ -131,8 +182,18 @@ const getPeriodRange = (): { from: string | null; to: string | null } => {
 const getFilteredGroups = (): Group[] => {
   const { from, to } = getPeriodRange();
 
+  const keywords = groupSearch.value
+    .trim()
+    .toLocaleLowerCase("ru-RU")
+    .split(/\s+/)
+    .filter(Boolean);
+
   return groups
-    .filter((group) => groupFilter.value === "all" || group.name === groupFilter.value)
+    .filter((group) => {
+      const groupName = group.name.toLocaleLowerCase("ru-RU");
+
+      return keywords.every((keyword) => groupName.includes(keyword));
+    })
     .map((group) => ({
       ...group,
       students: group.students
@@ -141,6 +202,7 @@ const getFilteredGroups = (): Group[] => {
           records: student.records.filter((record) => {
             if (from && record.date < from) return false;
             if (to && record.date > to) return false;
+
             return true;
           }),
         }))
@@ -159,7 +221,8 @@ const renderJournal = (): void => {
 
   const recordCount = filteredGroups.reduce(
     (total, group) =>
-      total + group.students.reduce(
+      total +
+      group.students.reduce(
         (studentTotal, student) => studentTotal + student.records.length,
         0,
       ),
@@ -175,6 +238,7 @@ const renderJournal = (): void => {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = "За выбранный период записей нет.";
+
     groupsList.append(empty);
     return;
   }
@@ -224,15 +288,93 @@ const renderJournal = (): void => {
 const updatePeriodControls = (): void => {
   dateField.hidden = periodFilter.value !== "date";
   rangeFields.hidden = periodFilter.value !== "range";
+
   renderJournal();
 };
 
-const populateGroupFilter = (): void => {
-  for (const group of groups) {
-    const option = document.createElement("option");
-    option.value = group.name;
-    option.textContent = group.name;
-    groupFilter.append(option);
+const addScanRecord = async (decodedText: string): Promise<void> => {
+  const parts = decodedText.split("|");
+
+  if (parts.length !== 2) {
+    scanResultText.textContent = decodedText;
+    scannerStatus.textContent =
+      "Неверный формат QR-кода. Ожидается: Фамилия Имя|Группа";
+    return;
+  }
+
+  const studentName = parts[0].trim();
+  const groupName = parts[1].trim();
+
+  if (!studentName || !groupName) {
+    scanResultText.textContent = decodedText;
+    scannerStatus.textContent =
+      "В QR-коде не указано имя студента или название группы.";
+    return;
+  }
+
+  const normalizedStudentName = studentName.toLocaleLowerCase("ru-RU");
+  const normalizedGroupName = groupName.toLocaleLowerCase("ru-RU");
+
+  let group = groups.find(
+    (item) =>
+      item.name.toLocaleLowerCase("ru-RU") === normalizedGroupName,
+  );
+
+  if (!group) {
+    group = {
+      name: groupName,
+      students: [],
+    };
+
+    groups.push(group);
+  }
+
+  let student = group.students.find(
+    (item) =>
+      item.name.toLocaleLowerCase("ru-RU") === normalizedStudentName,
+  );
+
+  if (!student) {
+    student = {
+      name: studentName,
+      records: [],
+    };
+
+    group.students.push(student);
+  }
+
+  student.records.push({
+    name: studentName,
+    points: 1,
+    date: localDateString(new Date()),
+  });
+
+  try {
+    await saveGroups(groups);
+
+    scanResultText.textContent = `${studentName} · ${groupName}`;
+    scannerStatus.textContent = "Скан принят. Начислен 1 балл.";
+
+    renderJournal();
+  } catch (error) {
+    console.error("Не удалось сохранить запись:", error);
+
+    // Откатываем изменение в памяти, если IndexedDB не смогла сохранить данные.
+    student.records.pop();
+
+    if (student.records.length === 0) {
+      group.students = group.students.filter((item) => item !== student);
+    }
+
+    if (group.students.length === 0) {
+      groups = groups.filter((item) => item !== group);
+    }
+
+    scanResultText.textContent = decodedText;
+    scannerStatus.textContent =
+      "Не удалось сохранить запись в браузере. Балл не начислен.";
+
+    renderJournal();
   }
 };
 
@@ -252,6 +394,7 @@ const stopScanner = async (): Promise<void> => {
 
 const closeScanner = async (): Promise<void> => {
   await stopScanner();
+
   scannerOverlay.hidden = true;
   scannerOverlay.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
@@ -277,7 +420,6 @@ const openScanner = async (): Promise<void> => {
       (decodedText) => {
         const now = Date.now();
 
-        // Не повторяем один и тот же результат десятки раз за секунду.
         if (decodedText === lastDecodedText && now - lastDecodedAt < 3000) {
           return;
         }
@@ -285,9 +427,7 @@ const openScanner = async (): Promise<void> => {
         lastDecodedText = decodedText;
         lastDecodedAt = now;
 
-        scanResultText.textContent = decodedText;
-        scannerStatus.textContent =
-          "QR-код считан. Сканер остаётся активным.";
+        void addScanRecord(decodedText);
       },
       () => {
         // Не показываем ошибку каждого кадра без QR-кода.
@@ -298,30 +438,46 @@ const openScanner = async (): Promise<void> => {
     scannerStatus.textContent = "Камера активна. Наведите её на QR-код.";
   } catch (error) {
     console.error("Не удалось запустить камеру:", error);
+
     scannerStatus.textContent =
       "Не удалось открыть камеру. Проверьте разрешение браузера и подключение по HTTPS.";
   }
 };
 
 periodFilter.addEventListener("change", updatePeriodControls);
-groupFilter.addEventListener("change", renderJournal);
+groupSearch.addEventListener("input", renderJournal);
 dateFilter.addEventListener("change", renderJournal);
 dateFrom.addEventListener("change", renderJournal);
 dateTo.addEventListener("change", renderJournal);
 
 toggleGroupsButton.addEventListener("click", () => {
-  const cards = groupsList.querySelectorAll<HTMLDetailsElement>(".group-card");
+  const cards =
+    groupsList.querySelectorAll<HTMLDetailsElement>(".group-card");
+
   const shouldOpen = [...cards].some((card) => !card.open);
 
   cards.forEach((card) => {
     card.open = shouldOpen;
   });
 
-  toggleGroupsButton.textContent = shouldOpen ? "Свернуть все" : "Развернуть все";
+  toggleGroupsButton.textContent = shouldOpen
+    ? "Свернуть все"
+    : "Развернуть все";
 });
 
 openScannerButton.addEventListener("click", openScanner);
 closeScannerButton.addEventListener("click", closeScanner);
 
-populateGroupFilter();
-updatePeriodControls();
+const initializeJournal = async (): Promise<void> => {
+  try {
+    groups = await readGroups();
+    updatePeriodControls();
+  } catch (error) {
+    console.error("Не удалось загрузить журнал из IndexedDB:", error);
+
+    summary.textContent = "Не удалось загрузить журнал из браузера.";
+    groupsList.replaceChildren();
+  }
+};
+
+void initializeJournal();
