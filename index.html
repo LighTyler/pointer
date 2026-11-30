@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101114" />
+
+    <title>Student QR</title>
+  </head>
+
+  <body>
+    <main class="app">
+      <header class="header">
+        <a class="logo" href="#" aria-label="Student QR">
+          <span class="logo-icon">S</span>
+          <span>student<span class="logo-accent">qr</span></span>
+        </a>
+
+        <span class="header-badge">Для студентов</span>
+      </header>
+
+      <section class="intro">
+        <h2><p>
+          Создай персональный QR-код и покажи его преподавателю
+          для учёта ответов на занятии.
+        </p></h2>
+      </section>
+
+      <section class="card">
+        <div class="card-heading">
+          <div>
+            <span class="step-label">ШАГ 01</span>
+            <h2>Твои данные</h2>
+          </div>
+
+          <span class="card-icon">↗</span>
+        </div>
+
+        <form id="student-form">
+          <div class="field">
+            <label for="student-name">Имя и фамилия</label>
+
+            <input
+              id="student-name"
+              name="name"
+              type="text"
+              placeholder="Иван Иванов"
+              maxlength="100"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="student-group">Учебная группа</label>
+
+            <input
+              id="student-group"
+              name="group"
+              type="text"
+              placeholder="ИС-21"
+              maxlength="30"
+              required
+            />
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span>Создать QR-код</span>
+            <span class="button-arrow">↗</span>
+          </button>
+        </form>
+
+        <p id="error-message" class="error-message" role="alert"></p>
+
+        <section id="qr-section" class="qr-section" hidden>
+          <div class="qr-heading">
+            <div>
+              <span class="step-label">ШАГ 02</span>
+              <h2>Твой QR-код</h2>
+            </div>
+
+            <span class="status">
+              <span class="status-dot"></span>
+              Готов
+            </span>
+          </div>
+
+          <div class="qr-container">
+            <canvas id="qr-canvas"></canvas>
+          </div>
+
+          <p class="qr-description">
+            Покажи этот код преподавателю для сканирования.
+          </p>
+
+          <button
+            id="download-button"
+            class="secondary-button"
+            type="button"
+          >
+            Скачать изображение
+          </button>
+        </section>
+      </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
