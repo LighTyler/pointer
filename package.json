@@ -4,9 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+  "dev:student": "vite --config student/vite.config.ts student",
+  "dev:teacher": "vite --config teacher/vite.config.ts teacher",
+
+  "build:student": "vite build --config student/vite.config.ts student",
+  "build:teacher": "vite build --config teacher/vite.config.ts teacher",
+  "build": "tsc -p tsconfig.json && npm run build:student && npm run build:teacher",
+
+  "preview:student": "vite preview --config student/vite.config.ts",
+  "preview:teacher": "vite preview --config teacher/vite.config.ts"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6",
