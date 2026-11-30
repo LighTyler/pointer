@@ -212,6 +212,59 @@ const getFilteredGroups = (): Group[] => {
     .filter((group) => group.students.length > 0);
 };
 
+const createMenu = (
+  label: string,
+  actions: Array<{ text: string; className?: string; onClick: () => void }>,
+): HTMLDivElement => {
+  const wrapper = document.createElement("div");
+  wrapper.className = "record-menu";
+
+  const menuButton = document.createElement("button");
+  menuButton.type = "button";
+  menuButton.className = "record-menu-button";
+  menuButton.textContent = "⋯";
+  menuButton.setAttribute("aria-label", label);
+  menuButton.setAttribute("aria-haspopup", "true");
+  menuButton.setAttribute("aria-expanded", "false");
+
+  const menu = document.createElement("div");
+  menu.className = "record-menu-popup";
+  menu.hidden = true;
+
+  for (const action of actions) {
+    const actionButton = document.createElement("button");
+    actionButton.type = "button";
+    actionButton.textContent = action.text;
+    if (action.className) actionButton.className = action.className;
+    actionButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = true;
+      menuButton.setAttribute("aria-expanded", "false");
+      action.onClick();
+    });
+    menu.append(actionButton);
+  }
+
+  menuButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const shouldOpen = menu.hidden;
+    groupsList.querySelectorAll<HTMLElement>(".record-menu-popup").forEach((item) => {
+      item.hidden = true;
+    });
+    groupsList.querySelectorAll<HTMLButtonElement>(".record-menu-button").forEach((item) => {
+      item.setAttribute("aria-expanded", "false");
+    });
+
+    menu.hidden = !shouldOpen;
+    menuButton.setAttribute("aria-expanded", String(shouldOpen));
+  });
+
+  wrapper.append(menuButton, menu);
+  return wrapper;
+};
+
 const renderJournal = (): void => {
   const filteredGroups = getFilteredGroups();
 
@@ -222,8 +275,7 @@ const renderJournal = (): void => {
 
   const recordCount = filteredGroups.reduce(
     (total, group) =>
-      total +
-      group.students.reduce(
+      total + group.students.reduce(
         (studentTotal, student) => studentTotal + student.records.length,
         0,
       ),
@@ -239,135 +291,77 @@ const renderJournal = (): void => {
     const empty = document.createElement("div");
     empty.className = "empty-state";
     empty.textContent = "За выбранный период записей нет.";
-
     groupsList.append(empty);
     return;
   }
 
-  for (const group of filteredGroups) {
+  for (const filteredGroup of filteredGroups) {
+    const group = groups.find((item) => item.name === filteredGroup.name);
+    if (!group) continue;
+
     const details = document.createElement("details");
     details.className = "group-card";
 
     const heading = document.createElement("summary");
-
     const groupName = document.createElement("span");
     groupName.className = "group-name";
     groupName.textContent = group.name;
 
     const count = document.createElement("span");
     count.className = "group-count";
-    count.textContent = `${group.students.length} студентов`;
+    count.textContent = `${filteredGroup.students.length} студентов`;
 
-    heading.append(groupName, count);
+    const groupMenu = createMenu(`Действия для группы ${group.name}`, [
+      {
+        text: "Удалить группу",
+        className: "record-delete-button",
+        onClick: () => void deleteGroup(group.name),
+      },
+    ]);
+    groupMenu.classList.add("group-menu");
+
+    heading.append(groupName, count, groupMenu);
     details.append(heading);
 
-    for (const student of group.students) {
-        const row = document.createElement("div");
-        row.className = "student-row";
+    for (const filteredStudent of filteredGroup.students) {
+      const student = group.students.find((item) => item.name === filteredStudent.name);
+      if (!student) continue;
 
-        const name = document.createElement("span");
-        name.className = "student-name";
-        name.textContent = student.name;
+      const row = document.createElement("div");
+      row.className = "student-row";
 
-        const totalPoints = student.records.reduce(
-            (total, record) => total + record.points,
-            0,
-        );
+      const name = document.createElement("span");
+      name.className = "student-name";
+      name.textContent = student.name;
 
-        const score = document.createElement("span");
-        score.className = "student-score";
-        score.textContent = `${totalPoints} баллов`;
+      const totalPoints = filteredStudent.records.reduce(
+        (total, record) => total + record.points,
+        0,
+      );
 
-        row.append(name, score);
-        details.append(row);
+      const score = document.createElement("span");
+      score.className = "student-score";
+      score.textContent = `${totalPoints} баллов`;
 
-        const recordsList = document.createElement("div");
-        recordsList.className = "student-records";
+      const studentMenu = createMenu(`Действия для студента ${student.name}`, [
+        {
+          text: "Поменять баллы сегодня",
+          onClick: () => void changeStudentPoints(group.name, student.name, "today"),
+        },
+        {
+          text: "Поменять баллы вообще",
+          onClick: () => void changeStudentPoints(group.name, student.name, "all"),
+        },
+        {
+          text: "Удалить студента",
+          className: "record-delete-button",
+          onClick: () => void deleteStudent(group.name, student.name),
+        },
+      ]);
+      studentMenu.classList.add("student-menu");
 
-        for (const record of student.records) {
-            const recordRow = document.createElement("div");
-            recordRow.className = "record-row";
-
-            const recordInfo = document.createElement("span");
-            recordInfo.className = "record-info";
-            recordInfo.textContent =
-            `${record.date} · ${record.points} балл.`;
-
-            const menuWrapper = document.createElement("div");
-            menuWrapper.className = "record-menu";
-
-            const menuButton = document.createElement("button");
-            menuButton.type = "button";
-            menuButton.className = "record-menu-button";
-            menuButton.textContent = "⋯";
-            menuButton.setAttribute("aria-label", `Действия для записи от ${record.date}`);
-            menuButton.setAttribute("aria-haspopup", "true");
-            menuButton.setAttribute("aria-expanded", "false");
-
-            const menu = document.createElement("div");
-            menu.className = "record-menu-popup";
-            menu.hidden = true;
-
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.textContent = "Изменить баллы";
-
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.className = "record-delete-button";
-            deleteButton.textContent = "Удалить запись";
-
-            editButton.addEventListener("click", async () => {
-            menu.hidden = true;
-            menuButton.setAttribute("aria-expanded", "false");
-
-            const value = window.prompt(
-                `Новое количество баллов для записи от ${record.date}:`,
-                String(record.points),
-            );
-
-            if (value === null) return;
-
-            const newPoints = Number(value.trim());
-
-            if (value.trim() === "" || !Number.isInteger(newPoints) || newPoints < 0) {
-                alert("Введите целое число от 0 и выше.");
-                return;
-            }
-
-            await updateRecordPoints(group.name, student.name, record, newPoints);
-            });
-
-            deleteButton.addEventListener("click", async () => {
-            menu.hidden = true;
-            menuButton.setAttribute("aria-expanded", "false");
-            await deleteScanRecord(group.name, student.name, record);
-            });
-
-            menu.append(editButton, deleteButton);
-            menuWrapper.append(menuButton, menu);
-            recordRow.append(recordInfo, menuWrapper);
-            recordsList.append(recordRow);
-
-            menuButton.addEventListener("click", (event) => {
-            event.stopPropagation();
-
-            const shouldOpen = menu.hidden;
-
-            groupsList.querySelectorAll<HTMLElement>(".record-menu-popup").forEach((item) => {
-                item.hidden = true;
-            });
-
-            groupsList.querySelectorAll<HTMLButtonElement>(".record-menu-button").forEach((item) => {
-                item.setAttribute("aria-expanded", "false");
-            });
-
-            menu.hidden = !shouldOpen;
-            menuButton.setAttribute("aria-expanded", String(shouldOpen));
-            });
-        }
-
-        details.append(recordsList);
+      row.append(name, score, studentMenu);
+      details.append(row);
     }
 
     groupsList.append(details);
@@ -467,76 +461,117 @@ const addScanRecord = async (decodedText: string): Promise<void> => {
   }
 };
 
-const updateRecordPoints = async (
+type PointsScope = "today" | "all";
+
+const changeStudentPoints = async (
   groupName: string,
   studentName: string,
-  record: StudentRecord,
-  newPoints: number,
+  scope: PointsScope,
 ): Promise<void> => {
-  if (!Number.isInteger(newPoints) || newPoints < 0) {
-    alert("Количество баллов должно быть целым числом не меньше нуля.");
+  const group = groups.find((item) => item.name === groupName);
+  const student = group?.students.find((item) => item.name === studentName);
+  if (!student) return;
+
+  const today = localDateString(new Date());
+  const records = scope === "today"
+    ? student.records.filter((record) => record.date === today)
+    : student.records;
+  const currentPoints = records.reduce((total, record) => total + record.points, 0);
+  const scopeLabel = scope === "today" ? "сегодня" : "за всё время";
+  const value = window.prompt(
+    `Новое количество баллов ${scopeLabel} для ${studentName}:`,
+    String(currentPoints),
+  );
+
+  if (value === null) return;
+  const newPoints = Number(value.trim());
+  if (value.trim() === "" || !Number.isSafeInteger(newPoints) || newPoints < 0) {
+    alert("Введите целое число от 0 и выше.");
     return;
   }
 
-  const group = groups.find((item) => item.name === groupName);
-  const student = group?.students.find((item) => item.name === studentName);
-  const recordIndex = student?.records.indexOf(record) ?? -1;
-
-  if (!student || recordIndex === -1) return;
-
-  const oldPoints = record.points;
-  record.points = newPoints;
+  if (records.length === 0) {
+    if (newPoints === 0) return;
+    student.records.push({ name: studentName, points: newPoints, date: today });
+  } else {
+    let remaining = newPoints;
+    for (const record of records) {
+      const updatedPoints = Math.min(record.points, remaining);
+      record.points = updatedPoints;
+      remaining -= updatedPoints;
+    }
+    if (remaining > 0) {
+      records[0].points += remaining;
+    }
+  }
 
   try {
     await saveGroups(groups);
     renderJournal();
   } catch (error) {
-    console.error("Не удалось изменить запись:", error);
-    record.points = oldPoints;
+    console.error("Не удалось изменить баллы студента:", error);
     alert("Не удалось сохранить изменения. Баллы не изменены.");
+    groups = await readGroups();
     renderJournal();
   }
 };
 
-const deleteScanRecord = async (
-  groupName: string,
-  studentName: string,
-  record: StudentRecord,
-): Promise<void> => {
-  const group = groups.find((item) => item.name === groupName);
-  const student = group?.students.find((item) => item.name === studentName);
-  const recordIndex = student?.records.indexOf(record) ?? -1;
+const deleteStudent = async (groupName: string, studentName: string): Promise<void> => {
+  const groupIndex = groups.findIndex((item) => item.name === groupName);
+  const group = groups[groupIndex];
+  if (!group) return;
 
-  if (!group || !student || recordIndex === -1) return;
+  const studentIndex = group.students.findIndex((item) => item.name === studentName);
+  const student = group.students[studentIndex];
+  if (!student) return;
 
-  const confirmed = window.confirm(
-    `Удалить запись?\n\n${studentName}\nГруппа: ${groupName}\n` +
-    `Начислено баллов: ${record.points}\nДата: ${record.date}`,
+  const typedName = window.prompt(
+    `Для удаления студента введите его имя точно так, как оно указано в журнале:\n${studentName}`,
   );
+  if (typedName === null || typedName.trim() !== studentName) {
+    if (typedName !== null) alert("Имя не совпадает. Студент не удалён.");
+    return;
+  }
 
-  if (!confirmed) return;
+  if (!window.confirm(`Удалить студента «${studentName}» из группы «${groupName}»? Все его начисления будут удалены.`)) return;
 
-  const [removedRecord] = student.records.splice(recordIndex, 1);
-  const studentIndex = group.students.indexOf(student);
-  const groupIndex = groups.indexOf(group);
-  const removedStudent = student.records.length === 0;
-  const removedGroup = group.students.length === 0;
-
-  if (removedStudent) group.students.splice(studentIndex, 1);
-  if (removedGroup) groups.splice(groupIndex, 1);
+  group.students.splice(studentIndex, 1);
+  if (group.students.length === 0) groups.splice(groupIndex, 1);
 
   try {
     await saveGroups(groups);
     renderJournal();
   } catch (error) {
-    console.error("Не удалось удалить запись:", error);
+    console.error("Не удалось удалить студента:", error);
+    groups = await readGroups();
+    alert("Не удалось сохранить удаление. Данные восстановлены.");
+    renderJournal();
+  }
+};
 
-    if (removedGroup) groups.splice(groupIndex, 0, group);
-    if (removedStudent) group.students.splice(studentIndex, 0, student);
+const deleteGroup = async (groupName: string): Promise<void> => {
+  const groupIndex = groups.findIndex((item) => item.name === groupName);
+  const group = groups[groupIndex];
+  if (!group) return;
 
-    student.records.splice(recordIndex, 0, removedRecord);
+  const typedName = window.prompt(
+    `Для удаления группы введите её название точно так, как оно указано в журнале:\n${groupName}`,
+  );
+  if (typedName === null || typedName.trim() !== groupName) {
+    if (typedName !== null) alert("Название не совпадает. Группа не удалена.");
+    return;
+  }
 
-    alert("Не удалось сохранить изменения. Запись восстановлена.");
+  if (!window.confirm(`Удалить группу «${groupName}» и всех её студентов с начислениями?`)) return;
+
+  groups.splice(groupIndex, 1);
+  try {
+    await saveGroups(groups);
+    renderJournal();
+  } catch (error) {
+    console.error("Не удалось удалить группу:", error);
+    groups = await readGroups();
+    alert("Не удалось сохранить удаление. Данные восстановлены.");
     renderJournal();
   }
 };
