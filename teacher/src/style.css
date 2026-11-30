@@ -543,3 +543,107 @@ h1 {
   cursor: wait;
   opacity: 0.6;
 }
+
+.student-name {
+  min-width: 0;
+}
+
+.student-records {
+  display: grid;
+  gap: 6px;
+  padding: 4px 0 12px 16px;
+}
+
+.record-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--record-background, rgba(127, 127, 127, 0.08));
+}
+
+.record-info {
+  font-size: 0.9rem;
+  color: var(--text-muted, #777);
+}
+
+.record-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.record-menu-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.35rem;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.record-menu-button:hover,
+.record-menu-button:focus-visible,
+.record-menu-button[aria-expanded="true"] {
+  opacity: 1;
+  background: var(--record-menu-hover, rgba(127, 127, 127, 0.15));
+}
+
+.record-menu-popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--border-color, rgba(127, 127, 127, 0.25));
+  border-radius: 10px;
+  background: var(--menu-background, Canvas);
+  color: var(--menu-color, CanvasText);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.record-menu-popup[hidden] {
+  display: none;
+}
+
+.record-menu-popup button {
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.record-menu-popup button:hover,
+.record-menu-popup button:focus-visible {
+  background: var(--record-menu-hover, rgba(127, 127, 127, 0.15));
+}
+
+.record-menu-popup .record-delete-button {
+  color: var(--danger-color, #c62828);
+}
+
+@media (hover: hover) {
+  .record-menu-button {
+    opacity: 0;
+  }
+
+  .record-row:hover .record-menu-button,
+  .record-menu-button:focus-visible,
+  .record-menu-button[aria-expanded="true"] {
+    opacity: 1;
+  }
+}

@@ -262,24 +262,112 @@ const renderJournal = (): void => {
     details.append(heading);
 
     for (const student of group.students) {
-      const row = document.createElement("div");
-      row.className = "student-row";
+        const row = document.createElement("div");
+        row.className = "student-row";
 
-      const name = document.createElement("span");
-      name.textContent = student.name;
+        const name = document.createElement("span");
+        name.className = "student-name";
+        name.textContent = student.name;
 
-      const score = document.createElement("span");
-      score.className = "student-score";
+        const totalPoints = student.records.reduce(
+            (total, record) => total + record.points,
+            0,
+        );
 
-      const totalPoints = student.records.reduce(
-        (total, record) => total + record.points,
-        0,
-      );
+        const score = document.createElement("span");
+        score.className = "student-score";
+        score.textContent = `${totalPoints} баллов`;
 
-      score.textContent = `${totalPoints} баллов`;
+        row.append(name, score);
+        details.append(row);
 
-      row.append(name, score);
-      details.append(row);
+        const recordsList = document.createElement("div");
+        recordsList.className = "student-records";
+
+        for (const record of student.records) {
+            const recordRow = document.createElement("div");
+            recordRow.className = "record-row";
+
+            const recordInfo = document.createElement("span");
+            recordInfo.className = "record-info";
+            recordInfo.textContent =
+            `${record.date} · ${record.points} балл.`;
+
+            const menuWrapper = document.createElement("div");
+            menuWrapper.className = "record-menu";
+
+            const menuButton = document.createElement("button");
+            menuButton.type = "button";
+            menuButton.className = "record-menu-button";
+            menuButton.textContent = "⋯";
+            menuButton.setAttribute("aria-label", `Действия для записи от ${record.date}`);
+            menuButton.setAttribute("aria-haspopup", "true");
+            menuButton.setAttribute("aria-expanded", "false");
+
+            const menu = document.createElement("div");
+            menu.className = "record-menu-popup";
+            menu.hidden = true;
+
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.textContent = "Изменить баллы";
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "record-delete-button";
+            deleteButton.textContent = "Удалить запись";
+
+            editButton.addEventListener("click", async () => {
+            menu.hidden = true;
+            menuButton.setAttribute("aria-expanded", "false");
+
+            const value = window.prompt(
+                `Новое количество баллов для записи от ${record.date}:`,
+                String(record.points),
+            );
+
+            if (value === null) return;
+
+            const newPoints = Number(value.trim());
+
+            if (value.trim() === "" || !Number.isInteger(newPoints) || newPoints < 0) {
+                alert("Введите целое число от 0 и выше.");
+                return;
+            }
+
+            await updateRecordPoints(group.name, student.name, record, newPoints);
+            });
+
+            deleteButton.addEventListener("click", async () => {
+            menu.hidden = true;
+            menuButton.setAttribute("aria-expanded", "false");
+            await deleteScanRecord(group.name, student.name, record);
+            });
+
+            menu.append(editButton, deleteButton);
+            menuWrapper.append(menuButton, menu);
+            recordRow.append(recordInfo, menuWrapper);
+            recordsList.append(recordRow);
+
+            menuButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+
+            const shouldOpen = menu.hidden;
+
+            groupsList.querySelectorAll<HTMLElement>(".record-menu-popup").forEach((item) => {
+                item.hidden = true;
+            });
+
+            groupsList.querySelectorAll<HTMLButtonElement>(".record-menu-button").forEach((item) => {
+                item.setAttribute("aria-expanded", "false");
+            });
+
+            menu.hidden = !shouldOpen;
+            menuButton.setAttribute("aria-expanded", String(shouldOpen));
+            });
+        }
+
+        details.append(recordsList);
     }
 
     groupsList.append(details);
@@ -375,6 +463,80 @@ const addScanRecord = async (decodedText: string): Promise<void> => {
     scannerStatus.textContent =
       "Не удалось сохранить запись в браузере. Балл не начислен.";
 
+    renderJournal();
+  }
+};
+
+const updateRecordPoints = async (
+  groupName: string,
+  studentName: string,
+  record: StudentRecord,
+  newPoints: number,
+): Promise<void> => {
+  if (!Number.isInteger(newPoints) || newPoints < 0) {
+    alert("Количество баллов должно быть целым числом не меньше нуля.");
+    return;
+  }
+
+  const group = groups.find((item) => item.name === groupName);
+  const student = group?.students.find((item) => item.name === studentName);
+  const recordIndex = student?.records.indexOf(record) ?? -1;
+
+  if (!student || recordIndex === -1) return;
+
+  const oldPoints = record.points;
+  record.points = newPoints;
+
+  try {
+    await saveGroups(groups);
+    renderJournal();
+  } catch (error) {
+    console.error("Не удалось изменить запись:", error);
+    record.points = oldPoints;
+    alert("Не удалось сохранить изменения. Баллы не изменены.");
+    renderJournal();
+  }
+};
+
+const deleteScanRecord = async (
+  groupName: string,
+  studentName: string,
+  record: StudentRecord,
+): Promise<void> => {
+  const group = groups.find((item) => item.name === groupName);
+  const student = group?.students.find((item) => item.name === studentName);
+  const recordIndex = student?.records.indexOf(record) ?? -1;
+
+  if (!group || !student || recordIndex === -1) return;
+
+  const confirmed = window.confirm(
+    `Удалить запись?\n\n${studentName}\nГруппа: ${groupName}\n` +
+    `Начислено баллов: ${record.points}\nДата: ${record.date}`,
+  );
+
+  if (!confirmed) return;
+
+  const [removedRecord] = student.records.splice(recordIndex, 1);
+  const studentIndex = group.students.indexOf(student);
+  const groupIndex = groups.indexOf(group);
+  const removedStudent = student.records.length === 0;
+  const removedGroup = group.students.length === 0;
+
+  if (removedStudent) group.students.splice(studentIndex, 1);
+  if (removedGroup) groups.splice(groupIndex, 1);
+
+  try {
+    await saveGroups(groups);
+    renderJournal();
+  } catch (error) {
+    console.error("Не удалось удалить запись:", error);
+
+    if (removedGroup) groups.splice(groupIndex, 0, group);
+    if (removedStudent) group.students.splice(studentIndex, 0, student);
+
+    student.records.splice(recordIndex, 0, removedRecord);
+
+    alert("Не удалось сохранить изменения. Запись восстановлена.");
     renderJournal();
   }
 };
