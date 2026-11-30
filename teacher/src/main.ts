@@ -231,17 +231,58 @@ const createMenu = (
   menu.className = "record-menu-popup";
   menu.hidden = true;
 
+  const closeMenu = (): void => {
+    menu.hidden = true;
+    menuButton.setAttribute("aria-expanded", "false");
+  };
+
+  const positionMenu = (): void => {
+    const buttonRect = menuButton.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const margin = 8;
+    const gap = 6;
+
+    // Выравниваем правый край меню по кнопке, но не выпускаем меню за экран.
+    const maxLeft = window.innerWidth - menuRect.width - margin;
+    const left = Math.max(
+      margin,
+      Math.min(buttonRect.right - menuRect.width, maxLeft),
+    );
+
+    // Сначала пробуем открыть меню под кнопкой, затем над ней.
+    const spaceBelow = window.innerHeight - buttonRect.bottom - margin;
+    const spaceAbove = buttonRect.top - margin;
+
+    let top: number;
+
+    if (menuRect.height <= spaceBelow || spaceBelow >= spaceAbove) {
+      top = buttonRect.bottom + gap;
+    } else {
+      top = buttonRect.top - menuRect.height - gap;
+    }
+
+    const maxTop = window.innerHeight - menuRect.height - margin;
+    top = Math.max(margin, Math.min(top, maxTop));
+
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  };
+
   for (const action of actions) {
     const actionButton = document.createElement("button");
     actionButton.type = "button";
     actionButton.textContent = action.text;
-    if (action.className) actionButton.className = action.className;
+
+    if (action.className) {
+      actionButton.className = action.className;
+    }
+
     actionButton.addEventListener("click", (event) => {
       event.stopPropagation();
-      menu.hidden = true;
-      menuButton.setAttribute("aria-expanded", "false");
+      closeMenu();
       action.onClick();
     });
+
     menu.append(actionButton);
   }
 
@@ -250,20 +291,78 @@ const createMenu = (
     event.stopPropagation();
 
     const shouldOpen = menu.hidden;
+
+    // Закрываем остальные меню.
     groupsList.querySelectorAll<HTMLElement>(".record-menu-popup").forEach((item) => {
       item.hidden = true;
     });
+
     groupsList.querySelectorAll<HTMLButtonElement>(".record-menu-button").forEach((item) => {
       item.setAttribute("aria-expanded", "false");
     });
 
-    menu.hidden = !shouldOpen;
-    menuButton.setAttribute("aria-expanded", String(shouldOpen));
+    if (!shouldOpen) {
+      closeMenu();
+      return;
+    }
+
+    menu.hidden = false;
+    menuButton.setAttribute("aria-expanded", "true");
+    positionMenu();
   });
 
   wrapper.append(menuButton, menu);
   return wrapper;
 };
+
+// Закрываем меню при нажатии вне него.
+document.addEventListener("pointerdown", (event) => {
+  const target = event.target;
+
+  if (!(target instanceof Element)) return;
+  if (target.closest(".record-menu")) return;
+
+  groupsList.querySelectorAll<HTMLElement>(".record-menu-popup").forEach((menu) => {
+    menu.hidden = true;
+  });
+
+  groupsList.querySelectorAll<HTMLButtonElement>(".record-menu-button").forEach((button) => {
+    button.setAttribute("aria-expanded", "false");
+  });
+});
+
+// Пересчитываем положение открытого меню при изменении размера окна.
+window.addEventListener("resize", () => {
+  groupsList.querySelectorAll<HTMLElement>(".record-menu-popup:not([hidden])").forEach((menu) => {
+    const wrapper = menu.closest<HTMLElement>(".record-menu");
+    const button = wrapper?.querySelector<HTMLButtonElement>(".record-menu-button");
+
+    if (!button) return;
+
+    const buttonRect = button.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const margin = 8;
+
+    const maxLeft = window.innerWidth - menuRect.width - margin;
+    const left = Math.max(
+      margin,
+      Math.min(buttonRect.right - menuRect.width, maxLeft),
+    );
+
+    const spaceBelow = window.innerHeight - buttonRect.bottom - margin;
+    const spaceAbove = buttonRect.top - margin;
+
+    let top =
+      menuRect.height <= spaceBelow || spaceBelow >= spaceAbove
+        ? buttonRect.bottom + 6
+        : buttonRect.top - menuRect.height - 6;
+
+    top = Math.max(margin, Math.min(top, window.innerHeight - menuRect.height - margin));
+
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  });
+});
 
 const renderJournal = (): void => {
   const filteredGroups = getFilteredGroups();

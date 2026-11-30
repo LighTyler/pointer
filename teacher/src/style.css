@@ -753,6 +753,54 @@ h1 {
   overflow-y: auto;
 }
 
+.record-menu-popup {
+  position: fixed;
+  z-index: 9999;
+  display: grid;
+  gap: 4px;
+
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 210px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  padding: 6px;
+  border: 1px solid var(--border-color, rgba(127, 127, 127, 0.25));
+  border-radius: 12px;
+
+  background: var(--surface-color, #151b17);
+  color: var(--text-color, #edf2ed);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
 .record-menu-popup[hidden] {
   display: none;
+}
+
+.record-menu-popup button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.record-menu-popup button:hover,
+.record-menu-popup button:focus-visible {
+  background: var(--record-menu-hover, rgba(127, 127, 127, 0.15));
+}
+
+.record-menu-popup .record-delete-button {
+  color: var(--danger-color, #ff7777);
 }
