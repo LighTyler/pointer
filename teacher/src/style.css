@@ -699,3 +699,60 @@ h1 {
     font-size: 0.9rem;
   }
 }
+
+/* Не обрезать выпадающие меню границами карточки */
+.group-card {
+  overflow: visible;
+}
+
+.group-card > summary {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.student-row {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+
+.student-menu,
+.group-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  position: relative;
+  flex: 0 0 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+}
+
+.record-menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  transform: none;
+}
+
+.record-menu-popup {
+  position: fixed;
+  z-index: 9999;
+  top: auto;
+  right: auto;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+.record-menu-popup[hidden] {
+  display: none;
+}
