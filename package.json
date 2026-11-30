@@ -4,15 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-  "dev:student": "vite --config student/vite.config.ts student",
-  "dev:teacher": "vite --config teacher/vite.config.ts teacher",
-
-  "build:student": "vite build --config student/vite.config.ts student",
-  "build:teacher": "vite build --config teacher/vite.config.ts teacher",
-  "build": "tsc -p tsconfig.json && npm run build:student && npm run build:teacher && cp index.html dist/index.html",
-
-  "preview:student": "vite preview --config student/vite.config.ts",
-  "preview:teacher": "vite preview --config teacher/vite.config.ts"
+    "dev:student": "vite --config student/vite.config.ts student",
+    "dev:teacher": "vite --config teacher/vite.config.ts teacher",
+    "build:student": "vite build --config student/vite.config.ts student",
+    "build:teacher": "vite build --config teacher/vite.config.ts teacher",
+    "build": "tsc -p tsconfig.json && npm run build:student && npm run build:teacher && cp index.html dist/index.html",
+    "preview:student": "vite preview --config student/vite.config.ts",
+    "preview:teacher": "vite preview --config teacher/vite.config.ts"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6",
@@ -23,6 +21,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "html5-qrcode": "^2.3.8",
     "qrcode": "^1.5.4"
   }
 }

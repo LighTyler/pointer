@@ -3,10 +3,117 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Панель преподавателя</title>
+    <title>Pointer — преподаватель</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="../">pointer<span>.</span></a>
+        <span class="topbar-label">Панель преподавателя</span>
+      </header>
+
+      <main>
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">ЖУРНАЛ</p>
+            <h1>Посещаемость и баллы</h1>
+            <p class="subtitle">История сканирований по группам и студентам</p>
+          </div>
+
+          <button class="primary-button" id="open-scanner">
+            <span aria-hidden="true">⌗</span>
+            Сканировать QR
+          </button>
+        </section>
+
+        <section class="filters" aria-label="Фильтры журнала">
+          <label class="filter-field">
+            <span>Период</span>
+            <select id="period-filter">
+              <option value="today">Сегодня</option>
+              <option value="week">Эта неделя</option>
+              <option value="all">Всё время</option>
+              <option value="date">Выбрать дату</option>
+              <option value="range">Промежуток времени</option>
+            </select>
+          </label>
+
+          <label class="filter-field" id="date-field" hidden>
+            <span>Дата</span>
+            <input id="date-filter" type="date" />
+          </label>
+
+          <div class="date-range" id="range-fields" hidden>
+            <label class="filter-field">
+              <span>С</span>
+              <input id="date-from" type="date" />
+            </label>
+            <label class="filter-field">
+              <span>По</span>
+              <input id="date-to" type="date" />
+            </label>
+          </div>
+
+          <label class="filter-field group-filter">
+            <span>Группа</span>
+            <select id="group-filter">
+              <option value="all">Все группы</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="journal">
+          <div class="journal-heading">
+            <div>
+              <h2>Группы</h2>
+              <p id="journal-summary">Загрузка журнала…</p>
+            </div>
+            <button class="text-button" id="toggle-groups">Свернуть все</button>
+          </div>
+
+          <div id="groups-list" class="groups-list"></div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Pointer</span>
+        <span>Журнал преподавателя</span>
+      </footer>
+    </div>
+
+    <section
+      class="scanner-overlay"
+      id="scanner-overlay"
+      aria-hidden="true"
+      hidden
+    >
+      <header class="scanner-header">
+        <div>
+          <p class="eyebrow">СКАНИРОВАНИЕ</p>
+          <h1>Наведите камеру на QR-код</h1>
+        </div>
+        <button class="icon-button" id="close-scanner" aria-label="Закрыть сканер">
+          ×
+        </button>
+      </header>
+
+      <div class="scanner-content">
+        <div class="camera-frame">
+          <div id="qr-reader"></div>
+        </div>
+
+        <div class="scan-result">
+          <div>
+            <p class="eyebrow">ПОСЛЕДНИЙ РЕЗУЛЬТАТ</p>
+            <p id="scan-result-text">Ожидание QR-кода…</p>
+          </div>
+          <p id="scanner-status" class="scanner-status">
+            Разрешите доступ к камере в браузере
+          </p>
+        </div>
+      </div>
+    </section>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
