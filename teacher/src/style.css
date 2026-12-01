@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap");
 
 :root {
   font-family: Inter, system-ui, sans-serif;
@@ -803,4 +803,102 @@ h1 {
 
 .record-menu-popup .record-delete-button {
   color: var(--danger-color, #ff7777);
+}
+/* Kinetic typography theme */
+:root{font-family:'Space Grotesk',Inter,Arial,sans-serif;color:#fafafa;background:#000000;--surface:#000000;--surface-hover:#27272a;--border:#3f3f46;--muted:#a1a1aa;--accent:#79c88a;--accent-text:#000000;--surface-color:#000000;--text-color:#fafafa;--border-color:#3f3f46;--danger-color:#ff8585}
+body{background:#000000}button,input,select{border-radius:0!important}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.topbar{height:80px;padding:0 3.3vw}.brand{color:#fafafa;font-size:25px;letter-spacing:-.08em;text-transform:uppercase}.topbar-label{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}main{width:93.4%;max-width:none}.page-heading{align-items:end;padding:80px 0 55px}.eyebrow{font-size:13px;letter-spacing:.12em}.page-heading h1{max-width:1000px;margin:25px 0;font-size:clamp(3.5rem,8vw,8rem);line-height:.88;letter-spacing:-.075em;text-transform:uppercase}.subtitle{font-size:18px;line-height:1.4}.primary-button{min-height:60px;padding:16px 26px;background:var(--accent);color:#000000;font-size:14px;text-transform:uppercase;white-space:normal}.primary-button:hover{background:#fafafa;filter:none}.filters{gap:20px;padding:26px;border:2px solid var(--border);border-radius:0;background:transparent}.filter-field>span{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.filter-field select,.filter-field input{min-height:50px;border:0;border-bottom:2px solid var(--border);background:transparent;color:#fafafa;font-size:16px}.filter-field select:focus,.filter-field input:focus{border-bottom-color:var(--accent)}.filter-field select option{background:#000000}.journal{margin-top:85px}.journal-heading{align-items:end;margin-bottom:25px}.journal-heading h2{font-size:clamp(3rem,6vw,6rem);line-height:.9;letter-spacing:-.07em;text-transform:uppercase}.journal-heading p{font-size:16px;margin-top:18px}.text-button{min-height:44px;font-size:13px;font-weight:700;text-transform:uppercase}.groups-list{gap:0}.group-card{border:1px solid var(--border);border-radius:0;background:transparent}.group-card+.group-card{border-top:0}.group-card summary{min-height:74px}.group-card summary:hover{background:#202023}.group-name{font-size:19px;font-weight:700}.group-count{font-size:14px}.student-row{border-top:1px solid var(--border);font-size:16px}.student-score{font-weight:700}.empty-state{padding:40px;border:2px solid var(--border);border-radius:0;text-align:left;font-size:16px}.footer{padding:30px 3.3vw;color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.scanner-overlay{background:#000000}.scanner-header,.scanner-content{width:100%;max-width:none}.scanner-header h1{font-size:clamp(2rem,4vw,4rem);line-height:.95;letter-spacing:-.06em;text-transform:uppercase}.icon-button{border:2px solid var(--border);border-radius:0;background:transparent;color:#fafafa}.camera-frame,.scan-result{border:2px solid var(--border);border-radius:0;background:#000000}.scan-result{padding:26px}#scan-result-text{font-size:18px}.scanner-status{font-size:14px}.scan-confirm-dialog{border:2px solid var(--border);border-radius:0;color:#fafafa;background:#000000}.scan-confirm-dialog h2{text-transform:uppercase}.scan-confirm-actions button{min-height:44px;border-radius:0}.record-menu-button{width:44px;height:44px;border-radius:0}.record-menu-popup{border:2px solid var(--border);border-radius:0;background:#000000;color:#fafafa;box-shadow:none}.record-menu-popup button{min-height:44px;border-radius:0}.record-menu-popup .record-delete-button{color:#ff8585}@media(max-width:700px){.topbar{height:68px;padding:0 4vw}main{width:92%}.page-heading{padding:55px 0 40px}.page-heading h1{font-size:clamp(3rem,12vw,5rem)}.filters{padding:20px}.journal{margin-top:60px}.group-count{white-space:normal;text-align:right}.footer{padding:25px 4vw}.scanner-overlay{padding:16px}.record-menu-button{width:44px;height:44px}}
+
+.portrait-notice{display:none}@media (orientation:landscape) and (hover:none) and (pointer:coarse) and (max-height:500px){.portrait-notice{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:#000;color:#79c88a;font:700 1.25rem/1.3 system-ui,sans-serif;text-align:center;text-transform:uppercase}}
+
+/* Keep the journal and scanner usable across screen widths. */
+@media (max-width: 380px) {
+  .topbar { gap: 12px; }
+  .topbar-label { font-size: 11px; }
+  .page-heading h1 { font-size: clamp(2.1rem, 10vw, 3rem); overflow-wrap: anywhere; }
+  .journal-heading { flex-wrap: wrap; }
+  .filters { padding: 16px; }
+  .group-card summary { padding-inline: 12px; }
+  .group-name, .student-name { overflow-wrap: anywhere; }
+  .group-count { font-size: 12px; }
+  .student-row { flex-wrap: wrap; }
+}
+@media (min-width: 701px) and (max-width: 1023px) {
+  .page-heading { align-items: flex-start; flex-direction: column; padding-block: 55px 40px; }
+  .page-heading h1 { font-size: clamp(4rem, 8vw, 6rem); }
+  .group-filter { margin-left: 0; }
+  .scanner-content { grid-template-columns: minmax(0, 1fr) minmax(220px, .7fr); }
+}
+@media (min-width: 1440px) {
+  .page-heading { padding-block: 100px 65px; }
+  .filters { padding: 32px; }
+  .journal { margin-top: 100px; }
+}
+
+/* Distribute short journal views over the viewport without limiting long lists. */
+.app > main {
+  display: flex;
+  flex-direction: column;
+}
+
+.journal {
+  flex: 1;
+}
+
+@media (max-width: 700px) {
+  .page-heading {
+    gap: 20px;
+    padding: 28px 0 24px;
+  }
+
+  .page-heading h1 {
+    margin: 14px 0;
+    font-size: clamp(2.2rem, 9vw, 4rem);
+    overflow-wrap: anywhere;
+  }
+
+  .subtitle {
+    font-size: 16px;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .filter-field,
+  .group-filter {
+    min-width: 0;
+  }
+
+  .date-range {
+    grid-column: 1 / -1;
+  }
+
+  .journal {
+    margin-top: 32px;
+  }
+
+  .journal-heading h2 {
+    font-size: clamp(2.5rem, 9vw, 4rem);
+  }
+
+  .footer {
+    margin-top: 24px;
+    padding-block: 18px;
+  }
+}
+
+/* Let the document grow and scroll as journal rows are added. */
+body {
+  overflow-y: auto;
+}
+
+.app > main {
+  flex: 1 0 auto;
+}
+
+.journal {
+  flex: 0 0 auto;
 }
