@@ -525,17 +525,22 @@ const addScanRecord = async (decodedText: string): Promise<void> => {
     group.students.push(student);
   }
 
+  const today = localDateString(new Date());
   student.records.push({
     name: studentName,
     points: 1,
-    date: localDateString(new Date()),
+    date: today,
   });
 
   try {
     await saveGroups(groups);
 
+    const todayPoints = student.records
+      .filter((record) => record.date === today)
+      .reduce((total, record) => total + record.points, 0);
+
     scanResultText.textContent = `${studentName} · ${groupName}`;
-    scannerStatus.textContent = "Скан принят. Начислен 1 балл.";
+    scannerStatus.textContent = `Скан принят. Начислен 1 балл. Баллов сегодня: ${todayPoints}.`;
 
     renderJournal();
   } catch (error) {
@@ -560,6 +565,81 @@ const addScanRecord = async (decodedText: string): Promise<void> => {
   }
 };
 
+type DialogOptions = {
+  title: string;
+  message: string;
+  confirmText?: string;
+  input?: { label: string; value?: string; inputMode?: "numeric" | "text" };
+  cancel?: boolean;
+};
+
+const showDialog = (options: DialogOptions): Promise<string | null> =>
+  new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "custom-dialog";
+    dialog.setAttribute("aria-labelledby", "dialog-title");
+
+    const form = document.createElement("form");
+    const title = document.createElement("h2");
+    title.id = "dialog-title";
+    title.textContent = options.title;
+
+    const message = document.createElement("p");
+    message.textContent = options.message;
+    form.append(title, message);
+
+    let input: HTMLInputElement | undefined;
+    if (options.input) {
+      const label = document.createElement("label");
+      label.className = "dialog-field";
+      label.textContent = options.input.label;
+      input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = options.input.inputMode ?? "text";
+      input.value = options.input.value ?? "";
+      input.autocomplete = "off";
+      label.append(input);
+      form.append(label);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "dialog-actions";
+    if (options.cancel !== false) {
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Отмена";
+      cancel.addEventListener("click", () => dialog.close());
+      actions.append(cancel);
+    }
+
+    const confirm = document.createElement("button");
+    confirm.type = "submit";
+    confirm.className = "dialog-confirm";
+    confirm.textContent = options.confirmText ?? "Продолжить";
+    actions.append(confirm);
+    form.append(actions);
+    dialog.append(form);
+    document.body.append(dialog);
+
+    let result: string | null = null;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      result = input?.value ?? "confirmed";
+      dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(result);
+    });
+    dialog.showModal();
+    (input ?? confirm).focus();
+    input?.select();
+  });
+
+const showMessage = async (message: string): Promise<void> => {
+  await showDialog({ title: "Внимание", message, confirmText: "Понятно", cancel: false });
+};
+
 type PointsScope = "today" | "all";
 
 const changeStudentPoints = async (
@@ -577,15 +657,17 @@ const changeStudentPoints = async (
     : student.records;
   const currentPoints = records.reduce((total, record) => total + record.points, 0);
   const scopeLabel = scope === "today" ? "сегодня" : "за всё время";
-  const value = window.prompt(
-    `Новое количество баллов ${scopeLabel} для ${studentName}:`,
-    String(currentPoints),
-  );
+  const value = await showDialog({
+    title: "Изменить баллы",
+    message: `Новое количество баллов ${scopeLabel} для ${studentName}.`,
+    input: { label: "Количество баллов", value: String(currentPoints), inputMode: "numeric" },
+    confirmText: "Сохранить",
+  });
 
   if (value === null) return;
   const newPoints = Number(value.trim());
   if (value.trim() === "" || !Number.isSafeInteger(newPoints) || newPoints < 0) {
-    alert("Введите целое число от 0 и выше.");
+    await showMessage("Введите целое число от 0 и выше.");
     return;
   }
 
@@ -609,7 +691,7 @@ const changeStudentPoints = async (
     renderJournal();
   } catch (error) {
     console.error("Не удалось изменить баллы студента:", error);
-    alert("Не удалось сохранить изменения. Баллы не изменены.");
+    await showMessage("Не удалось сохранить изменения. Баллы не изменены.");
     groups = await readGroups();
     renderJournal();
   }
@@ -624,15 +706,21 @@ const deleteStudent = async (groupName: string, studentName: string): Promise<vo
   const student = group.students[studentIndex];
   if (!student) return;
 
-  const typedName = window.prompt(
-    `Для удаления студента введите его имя точно так, как оно указано в журнале:\n${studentName}`,
-  );
+  const typedName = await showDialog({
+    title: "Удалить студента",
+    message: `Введите имя точно так, как оно указано в журнале: ${studentName}`,
+    input: { label: "Имя студента" },
+  });
   if (typedName === null || typedName.trim() !== studentName) {
-    if (typedName !== null) alert("Имя не совпадает. Студент не удалён.");
+    if (typedName !== null) await showMessage("Имя не совпадает. Студент не удалён.");
     return;
   }
 
-  if (!window.confirm(`Удалить студента «${studentName}» из группы «${groupName}»? Все его начисления будут удалены.`)) return;
+  if (await showDialog({
+    title: "Подтвердите удаление",
+    message: `Удалить студента «${studentName}» из группы «${groupName}»? Все его начисления будут удалены.`,
+    confirmText: "Удалить",
+  }) === null) return;
 
   group.students.splice(studentIndex, 1);
   if (group.students.length === 0) groups.splice(groupIndex, 1);
@@ -643,7 +731,7 @@ const deleteStudent = async (groupName: string, studentName: string): Promise<vo
   } catch (error) {
     console.error("Не удалось удалить студента:", error);
     groups = await readGroups();
-    alert("Не удалось сохранить удаление. Данные восстановлены.");
+    await showMessage("Не удалось сохранить удаление. Данные восстановлены.");
     renderJournal();
   }
 };
@@ -653,15 +741,21 @@ const deleteGroup = async (groupName: string): Promise<void> => {
   const group = groups[groupIndex];
   if (!group) return;
 
-  const typedName = window.prompt(
-    `Для удаления группы введите её название точно так, как оно указано в журнале:\n${groupName}`,
-  );
+  const typedName = await showDialog({
+    title: "Удалить группу",
+    message: `Введите название точно так, как оно указано в журнале: ${groupName}`,
+    input: { label: "Название группы" },
+  });
   if (typedName === null || typedName.trim() !== groupName) {
-    if (typedName !== null) alert("Название не совпадает. Группа не удалена.");
+    if (typedName !== null) await showMessage("Название не совпадает. Группа не удалена.");
     return;
   }
 
-  if (!window.confirm(`Удалить группу «${groupName}» и всех её студентов с начислениями?`)) return;
+  if (await showDialog({
+    title: "Подтвердите удаление",
+    message: `Удалить группу «${groupName}» и всех её студентов с начислениями?`,
+    confirmText: "Удалить",
+  }) === null) return;
 
   groups.splice(groupIndex, 1);
   try {
@@ -670,7 +764,7 @@ const deleteGroup = async (groupName: string): Promise<void> => {
   } catch (error) {
     console.error("Не удалось удалить группу:", error);
     groups = await readGroups();
-    alert("Не удалось сохранить удаление. Данные восстановлены.");
+    await showMessage("Не удалось сохранить удаление. Данные восстановлены.");
     renderJournal();
   }
 };

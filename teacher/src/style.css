@@ -902,3 +902,102 @@ body {
 .journal {
   flex: 0 0 auto;
 }
+
+/* Dialogs */
+.custom-dialog,
+.scan-confirm-dialog {
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: clamp(24px, 5vw, 36px);
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: #000;
+  color: #fafafa;
+}
+
+.custom-dialog::backdrop,
+.scan-confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.custom-dialog h2,
+.scan-confirm-dialog h2 {
+  margin: 0 0 20px;
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: -.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.custom-dialog p,
+.scan-confirm-dialog p {
+  margin: 0 0 12px;
+  color: #c5c5cc;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+  color: #a1a1aa;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.dialog-field input {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid var(--border);
+  background: transparent;
+  color: #fafafa;
+  font-size: 1.2rem;
+}
+
+.dialog-field input:focus {
+  border-bottom-color: var(--accent);
+}
+
+.dialog-actions,
+.scan-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.dialog-actions button,
+.scan-confirm-actions button {
+  flex: 1 1 140px;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: #fafafa;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.dialog-actions .dialog-confirm,
+.scan-confirm-actions button:last-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #000;
+}
+
+.dialog-actions button:hover,
+.scan-confirm-actions button:hover {
+  border-color: #fafafa;
+  background: #fafafa;
+  color: #000;
+}
