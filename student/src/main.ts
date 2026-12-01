@@ -1,6 +1,8 @@
 import "./style.css";
 import QRCode from "qrcode";
 
+const QR_SEPARATOR = "|";
+
 // Получаем элементы HTML
 const form = document.querySelector<HTMLFormElement>(
   "#student-form"
@@ -30,9 +32,15 @@ const downloadButton = document.querySelector<HTMLButtonElement>(
   "#download-button"
 )!;
 
+form.addEventListener("input", () => {
+  qrSection.hidden = true;
+  errorMessage.textContent = "";
+});
+
 // Создание QR-кода
 form.addEventListener("submit", async (event: SubmitEvent) => {
   event.preventDefault();
+  qrSection.hidden = true;
 
   const name = nameInput.value.trim();
   const group = groupInput.value.trim();
@@ -42,10 +50,15 @@ form.addEventListener("submit", async (event: SubmitEvent) => {
     return;
   }
 
+  if (name.includes(QR_SEPARATOR) || group.includes(QR_SEPARATOR)) {
+    showError(`Убери символ «${QR_SEPARATOR}» из имени или группы.`);
+    return;
+  }
+
   try {
     await QRCode.toCanvas(
       qrCanvas,
-      name + "|" + group,
+      `${name}${QR_SEPARATOR}${group}`,
       {
         width: 300,
         margin: 2,
