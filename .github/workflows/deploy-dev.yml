@@ -1,24 +1,26 @@
-name: Deploy dev to server
+name: Deploy development site
 
 on:
   push:
-    branches:
-      - deploy
-      - dev
+    branches: [dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: pointer-development
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
@@ -32,30 +34,15 @@ jobs:
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_HOST_FINGERPRINT: ${{ secrets.SERVER_HOST_FINGERPRINT }}
         run: |
-          set -euo pipefail
-
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-
+          set -eu
+          install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-
-          ssh-keyscan -H "$SERVER_HOST" > ~/.ssh/known_hosts
-
-          ssh-keygen -lf ~/.ssh/known_hosts -E sha256 \
-            | awk '{print $2}' \
-            | grep -Fxq "$SERVER_HOST_FINGERPRINT" \
-            || { echo "SSH host fingerprint mismatch"; exit 1; }
-
+          printf '%s\n' '144.31.68.62 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAIgoUVXJlN5iRMkK5GfsTCLhp9iOV5ntp+HifcdyoTG' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Upload to server
-        env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_PATH: ${{ secrets.SERVER_PATH }}
+      - name: Upload site
         run: |
-          rsync -avz --delete dist/ "$SERVER_USER@$SERVER_HOST:$SERVER_PATH/"
+          ssh -o StrictHostKeyChecking=yes pointer-deploy@144.31.68.62 'mkdir -p /home/pointer-deploy/pointer/site'
+          rsync -az --delete -e 'ssh -o StrictHostKeyChecking=yes' dist/ pointer-deploy@144.31.68.62:/home/pointer-deploy/pointer/site/
