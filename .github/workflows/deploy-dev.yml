@@ -3,6 +3,7 @@ name: Deploy dev to server
 on:
   push:
     branches:
+      - deploy
       - dev
 
 permissions:
